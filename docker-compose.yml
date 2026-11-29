@@ -1,18 +1,24 @@
+# Local dev:   docker compose up -d db                      (just Postgres)
+# Full stack:  docker compose --profile full up -d --build  (Postgres + API + frontend)
+#
+# Settings come from a .env file next to this one (copy .env.example).
+# The defaults below are for running on your own machine.
 services:
   db:
     image: postgres:16-alpine
     container_name: hms-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: hms
-      POSTGRES_PASSWORD: hms
-      POSTGRES_DB: hms
+      POSTGRES_USER: ${POSTGRES_USER:-hms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hms}
+      POSTGRES_DB: ${POSTGRES_DB:-hms}
     ports:
-      - "5432:5432"
+      # Only reachable from this machine, never from the internet.
+      - "127.0.0.1:5432:5432"
     volumes:
       - hms-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hms -d hms"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hms} -d ${POSTGRES_DB:-hms}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -20,30 +26,36 @@ services:
   backend:
     build: ./backend
     container_name: hms-backend
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://hms:hms@db:5432/hms?schema=public
-      JWT_SECRET: change-me-in-production
-      JWT_EXPIRES_IN: 1d
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hms}:${POSTGRES_PASSWORD:-hms}@db:5432/${POSTGRES_DB:-hms}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       PORT: 4000
-      CORS_ORIGIN: http://localhost:5173
-      SUMMARY_CACHE_TTL_SECONDS: 60
+      # The URL people open the dashboard at (for CORS).
+      CORS_ORIGIN: ${FRONTEND_URL:-http://localhost:5173}
+      SUMMARY_CACHE_TTL_SECONDS: ${SUMMARY_CACHE_TTL_SECONDS:-60}
+      # true = wipe and re-seed demo data on every start. Set false once you have real data.
+      SEED_ON_START: ${SEED_ON_START:-true}
     ports:
-      - "4000:4000"
+      - "${API_PORT:-4000}:4000"
     profiles: ["full"]
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:4000/api/v1
+        # Baked into the JS bundle at build time: rebuild after changing it.
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:4000/api/v1}
     container_name: hms-frontend
+    restart: unless-stopped
     depends_on:
       - backend
     ports:
-      - "5173:80"
+      - "${WEB_PORT:-5173}:80"
     profiles: ["full"]
 
 volumes:
