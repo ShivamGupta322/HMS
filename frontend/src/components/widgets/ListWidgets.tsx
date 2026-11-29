@@ -33,18 +33,13 @@ export function AppointmentRequests({ range }: { range: DateRange }) {
                   </p>
                 </div>
                 <DepartmentBadge name={a.department.name} />
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    aria-label={`Decline request from ${a.patient.name}`}
-                    title={`Decline request from ${a.patient.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-50"
-                  >
-                    <img src={icons.xboxX} alt="" width={28} height={28} />
-                  </button>
-                  <RoundIcon label={`Accept request from ${a.patient.name}`}>
-                    <Check className="h-3.5 w-3.5" />
-                  </RoundIcon>
+                <div className="flex gap-2">
+                  <RequestAction label={`Decline request from ${a.patient.name}`}>
+                    <img src={icons.xboxX} alt="" width={14} height={14} className="h-3.5 w-3.5" />
+                  </RequestAction>
+                  <RequestAction label={`Accept request from ${a.patient.name}`}>
+                    <Check className="h-3.5 w-3.5 text-slate-700" strokeWidth={2.2} />
+                  </RequestAction>
                 </div>
               </li>
             ))}
@@ -152,6 +147,20 @@ export function PatientRecord({ range }: { range: DateRange }) {
 
 export function Th({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <th className={`px-3 py-2 font-semibold ${className}`}>{children}</th>;
+}
+
+/** Decline / accept buttons in Appointment Request: 32px light-grey rounded squares, as in the design. */
+function RequestAction({ children, label }: { children: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-100 transition-colors hover:bg-slate-200"
+    >
+      {children}
+    </button>
+  );
 }
 
 function RoundIcon({ children, label, square = false }: { children: React.ReactNode; label: string; square?: boolean }) {
