@@ -20,6 +20,7 @@ export class DoctorDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'Dr. William Harrison' }) name: string;
   @ApiProperty({ type: DepartmentRef }) department: DepartmentRef;
+  @ApiProperty({ nullable: true, type: String, example: '/doctors/doc1.webp' }) avatarUrl: string | null;
   @ApiProperty() isAvailable: boolean;
   @ApiProperty({ enum: ['AVAILABLE', 'UNAVAILABLE'] }) availability: 'AVAILABLE' | 'UNAVAILABLE';
   @ApiProperty({ description: 'Appointments with this doctor in the range' }) appointmentsInRange: number;

@@ -15,6 +15,10 @@ class PersonRef {
   @ApiProperty() name: string;
 }
 
+class DoctorRef extends PersonRef {
+  @ApiProperty({ nullable: true, type: String, example: '/doctors/doc1.webp' }) avatarUrl: string | null;
+}
+
 class PatientRef extends PersonRef {
   @ApiProperty({ example: 'PT0025' }) code: string;
   @ApiProperty({ enum: ['MALE', 'FEMALE'] }) gender: string;
@@ -23,7 +27,7 @@ class PatientRef extends PersonRef {
 export class AppointmentDto {
   @ApiProperty() id: string;
   @ApiProperty({ type: PatientRef }) patient: PatientRef;
-  @ApiProperty({ type: PersonRef }) doctor: PersonRef;
+  @ApiProperty({ type: DoctorRef }) doctor: DoctorRef;
   @ApiProperty({ type: PersonRef }) department: PersonRef;
   @ApiProperty({ enum: SessionType }) sessionType: SessionType;
   @ApiProperty({ enum: AppointmentStatus }) status: AppointmentStatus;

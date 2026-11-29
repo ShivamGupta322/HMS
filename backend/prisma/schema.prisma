@@ -94,6 +94,8 @@ model Doctor {
   email        String?
   phone        String?
   isAvailable  Boolean  @default(true) @map("is_available")
+  // Profile photo URL (relative paths are served by the frontend).
+  avatarUrl    String?  @map("avatar_url")
   // When the doctor joined the hospital. The "Total Doctors" KPI is the
   // headcount on the last day of the selected period.
   joinedAt     DateTime @map("joined_at")

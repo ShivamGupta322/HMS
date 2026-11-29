@@ -40,7 +40,17 @@ interface HospitalSpec {
   adminName: string;
   patients: number;
   fakerSeed: number;
+  /** Which doctor photo this hospital's first doctor gets, so the hospitals look different. */
+  photoOffset: number;
 }
+
+/**
+ * Doctor photos served by the frontend from /public/doctors, with the gender
+ * shown in each photo so seeded names match.
+ */
+const DOCTOR_PHOTOS: { url: string; sex: 'male' | 'female' }[] = (
+  ['male', 'female', 'male', 'male', 'female', 'male', 'male', 'male', 'female', 'male', 'female', 'male', 'female', 'male', 'female'] as const
+).map((sex, i) => ({ url: `/doctors/doc${i + 1}.webp`, sex }));
 
 const HOSPITALS: HospitalSpec[] = [
   {
@@ -50,6 +60,7 @@ const HOSPITALS: HospitalSpec[] = [
     adminName: 'CityCare Admin',
     patients: 150,
     fakerSeed: 101,
+    photoOffset: 0,
   },
   {
     name: 'GreenValley Medical Center',
@@ -58,6 +69,7 @@ const HOSPITALS: HospitalSpec[] = [
     adminName: 'GreenValley Admin',
     patients: 145,
     fakerSeed: 202,
+    photoOffset: 7,
   },
 ];
 
@@ -167,13 +179,16 @@ async function seedHospital(spec: HospitalSpec, passwordHash: string) {
     const joinedAt = recentJoiner
       ? new Date(windowStart.getTime() + faker.number.int({ min: 5, max: WINDOW_DAYS - 5 }) * DAY_MS)
       : faker.date.past({ years: 6, refDate: windowStart });
-    const first = faker.person.firstName();
+    // Each hospital starts at a different photo, and the name matches the photo's gender.
+    const photo = DOCTOR_PHOTOS[(i + spec.photoOffset) % DOCTOR_PHOTOS.length];
+    const first = faker.person.firstName(photo.sex);
     const last = faker.person.lastName();
     return {
       id: randomUUID(),
       hospitalId: hospital.id,
       departmentId: dept.id,
       name: `Dr. ${first} ${last}`,
+      avatarUrl: photo.url,
       email: `${first}.${last}@${spec.adminEmail.split('@')[1]}`.toLowerCase(),
       phone: faker.phone.number({ style: 'international' }),
       isAvailable: faker.datatype.boolean({ probability: 0.8 }),

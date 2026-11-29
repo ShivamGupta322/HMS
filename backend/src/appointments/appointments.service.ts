@@ -7,7 +7,7 @@ import { AppointmentDto } from './dto/appointments.dto';
 
 const appointmentInclude = {
   patient: { select: { id: true, name: true, code: true, gender: true } },
-  doctor: { select: { id: true, name: true } },
+  doctor: { select: { id: true, name: true, avatarUrl: true } },
   department: { select: { id: true, name: true } },
 } satisfies Prisma.AppointmentInclude;
 
