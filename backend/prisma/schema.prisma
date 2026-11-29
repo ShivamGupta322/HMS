@@ -1,0 +1,193 @@
+// HMS dashboard schema.
+//
+// Every tenant-owned table carries `hospitalId`, and every query in the API
+// filters on the hospitalId taken from the signed-in user's JWT. That column
+// is indexed together with the date column each dashboard query filters on.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AppointmentStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum SessionType {
+  VISIT
+  CONSULTATION
+}
+
+enum TransactionStatus {
+  PAID
+  PENDING
+  REFUNDED
+}
+
+model Hospital {
+  id        String   @id @default(uuid())
+  name      String
+  city      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  users          User[]
+  departments    Department[]
+  doctors        Doctor[]
+  patients       Patient[]
+  appointments   Appointment[]
+  patientReports PatientReport[]
+  transactions   Transaction[]
+
+  @@map("hospitals")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  hospitalId   String   @map("hospital_id")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId])
+  @@map("users")
+}
+
+model Department {
+  id         String   @id @default(uuid())
+  hospitalId String   @map("hospital_id")
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  doctors      Doctor[]
+  appointments Appointment[]
+
+  @@unique([hospitalId, name])
+  @@map("departments")
+}
+
+model Doctor {
+  id           String   @id @default(uuid())
+  hospitalId   String   @map("hospital_id")
+  departmentId String   @map("department_id")
+  name         String
+  email        String?
+  phone        String?
+  isAvailable  Boolean  @default(true) @map("is_available")
+  // When the doctor joined the hospital. The "Total Doctors" KPI is the
+  // headcount on the last day of the selected period.
+  joinedAt     DateTime @map("joined_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  department   Department    @relation(fields: [departmentId], references: [id])
+  appointments Appointment[]
+
+  @@index([hospitalId, joinedAt])
+  @@index([departmentId])
+  @@map("doctors")
+}
+
+model Patient {
+  id         String   @id @default(uuid())
+  hospitalId String   @map("hospital_id")
+  // Human-readable id shown in the UI (PT0001...), unique per hospital.
+  code       String
+  name       String
+  gender     Gender
+  dateOfBirth DateTime @map("date_of_birth") @db.Date
+  phone      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+  patientReports PatientReport[]
+  transactions   Transaction[]
+
+  @@unique([hospitalId, code])
+  @@index([hospitalId])
+  @@map("patients")
+}
+
+model Appointment {
+  id           String            @id @default(uuid())
+  hospitalId   String            @map("hospital_id")
+  patientId    String            @map("patient_id")
+  doctorId     String            @map("doctor_id")
+  departmentId String            @map("department_id")
+  scheduledAt  DateTime          @map("scheduled_at")
+  endsAt       DateTime          @map("ends_at")
+  sessionType  SessionType       @map("session_type")
+  status       AppointmentStatus
+  diagnosis    String?
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor         Doctor          @relation(fields: [doctorId], references: [id])
+  department     Department      @relation(fields: [departmentId], references: [id])
+  transactions   Transaction[]
+  patientReports PatientReport[]
+
+  @@index([hospitalId, scheduledAt])
+  @@index([hospitalId, status, scheduledAt])
+  @@index([hospitalId, status, createdAt])
+  @@index([patientId, scheduledAt])
+  @@index([doctorId])
+  @@map("appointments")
+}
+
+model PatientReport {
+  id            String   @id @default(uuid())
+  hospitalId    String   @map("hospital_id")
+  patientId     String   @map("patient_id")
+  appointmentId String?  @map("appointment_id")
+  type          String
+  fileUrl       String?  @map("file_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  hospital    Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalId, createdAt])
+  @@map("patient_reports")
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  hospitalId    String            @map("hospital_id")
+  patientId     String            @map("patient_id")
+  appointmentId String?           @map("appointment_id")
+  amount        Decimal           @db.Decimal(12, 2)
+  status        TransactionStatus
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  hospital    Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalId, createdAt])
+  @@index([appointmentId])
+  @@map("transactions")
+}
