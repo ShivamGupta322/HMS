@@ -76,7 +76,7 @@ npm test
 
 `backend/prisma/seed.ts` is deterministic (fixed faker seeds) and creates, **per hospital**:
 
-- 1 admin user, 7 departments, **15 doctors** (3 joined within the last 60 days)
+- 1 admin user, 7 departments, **15 doctors** (3 joined within the last 60 days), each with a profile photo (`frontend/public/doctors`) and a name that matches the gender in the photo
 - **~150 patients** (150 and 145)
 - **300 appointments over the last 60 days.** Every patient's first visit falls inside the window, then follow-ups come after it. There are also 12 upcoming *pending* requests.
 - One transaction per completed appointment (mostly PAID, some PENDING/REFUNDED), plus patient reports for about 40% of visits

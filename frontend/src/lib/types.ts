@@ -83,7 +83,7 @@ export type AppointmentStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCE
 export interface Appointment {
   id: string;
   patient: { id: string; name: string; code: string; gender: 'MALE' | 'FEMALE' };
-  doctor: { id: string; name: string };
+  doctor: { id: string; name: string; avatarUrl: string | null };
   department: { id: string; name: string };
   sessionType: 'VISIT' | 'CONSULTATION';
   status: AppointmentStatus;
@@ -97,6 +97,7 @@ export interface Doctor {
   id: string;
   name: string;
   department: { id: string; name: string };
+  avatarUrl: string | null;
   isAvailable: boolean;
   availability: 'AVAILABLE' | 'UNAVAILABLE';
   appointmentsInRange: number;

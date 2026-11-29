@@ -91,7 +91,7 @@ export function DoctorsList({ range }: { range: DateRange }) {
           <ul className="space-y-1 px-5 pb-3">
             {data.data.map((d) => (
               <li key={d.id} className="flex items-center gap-3 py-1.5">
-                <Avatar name={d.name} square />
+                <Avatar name={d.name} src={d.avatarUrl} square />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] font-semibold text-ink">{d.name}</p>
                   <p className="text-[10.5px] text-muted">

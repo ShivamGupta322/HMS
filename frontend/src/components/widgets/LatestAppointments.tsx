@@ -77,7 +77,7 @@ export function LatestAppointments({ range }: { range: DateRange }) {
                     <td className="px-3 py-2.5 text-slate-600">{titleCase(a.sessionType)}</td>
                     <td className="px-3 py-2.5">
                       <span className="flex items-center gap-2 text-slate-700">
-                        <Avatar name={a.doctor.name} size="sm" square />
+                        <Avatar name={a.doctor.name} src={a.doctor.avatarUrl} size="sm" square />
                         {a.doctor.name}
                       </span>
                     </td>
