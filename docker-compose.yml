@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: hms-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hms
+      POSTGRES_PASSWORD: hms
+      POSTGRES_DB: hms
+    ports:
+      - "5432:5432"
+    volumes:
+      - hms-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hms -d hms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: hms-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://hms:hms@db:5432/hms?schema=public
+      JWT_SECRET: change-me-in-production
+      JWT_EXPIRES_IN: 1d
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:5173
+      SUMMARY_CACHE_TTL_SECONDS: 60
+    ports:
+      - "4000:4000"
+    profiles: ["full"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:4000/api/v1
+    container_name: hms-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    profiles: ["full"]
+
+volumes:
+  hms-db-data:
