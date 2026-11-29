@@ -1,4 +1,5 @@
-import { CalendarDays, Check, Clock, Download, Eye, FlaskConical } from 'lucide-react';
+import { CalendarDays, Check, Clock, Download, FlaskConical } from 'lucide-react';
+import { icons } from '../../assets/icons';
 import { useAppointmentRequests, useDoctors, usePatientRecords, usePatientReports } from '../../hooks/useDashboard';
 import { formatDate, formatTime } from '../../lib/format';
 import type { DateRange } from '../../lib/types';
@@ -33,9 +34,14 @@ export function AppointmentRequests({ range }: { range: DateRange }) {
                 </div>
                 <DepartmentBadge name={a.department.name} />
                 <div className="flex gap-1.5">
-                  <RoundIcon label={`View request from ${a.patient.name}`}>
-                    <Eye className="h-3.5 w-3.5" />
-                  </RoundIcon>
+                  <button
+                    type="button"
+                    aria-label={`Decline request from ${a.patient.name}`}
+                    title={`Decline request from ${a.patient.name}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-slate-50"
+                  >
+                    <img src={icons.xboxX} alt="" width={28} height={28} />
+                  </button>
                   <RoundIcon label={`Accept request from ${a.patient.name}`}>
                     <Check className="h-3.5 w-3.5" />
                   </RoundIcon>

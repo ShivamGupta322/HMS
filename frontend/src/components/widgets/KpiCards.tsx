@@ -1,5 +1,5 @@
-import { CalendarCheck, HandCoins, Stethoscope, Users, type LucideIcon } from 'lucide-react';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
+import { icons } from '../../assets/icons';
 import { useSummary } from '../../hooks/useDashboard';
 import { formatMoney, formatNumber } from '../../lib/format';
 import type { DateRange, Metric } from '../../lib/types';
@@ -9,17 +9,17 @@ import { ErrorState, Skeleton } from '../ui/States';
 interface KpiDef {
   key: 'patients' | 'appointments' | 'doctors' | 'transactions';
   label: string;
-  icon: LucideIcon;
+  icon: string;
   color: string;
   iconBg: string;
   format: (n: number) => string;
 }
 
 const KPIS: KpiDef[] = [
-  { key: 'patients', label: 'All Patients', icon: Users, color: '#2563eb', iconBg: 'bg-blue-600', format: formatNumber },
-  { key: 'appointments', label: 'Appointments', icon: CalendarCheck, color: '#ea580c', iconBg: 'bg-orange-600', format: formatNumber },
-  { key: 'doctors', label: 'Total Doctors', icon: Stethoscope, color: '#7e22ce', iconBg: 'bg-purple-700', format: formatNumber },
-  { key: 'transactions', label: 'Transactions', icon: HandCoins, color: '#db2777', iconBg: 'bg-pink-600', format: formatMoney },
+  { key: 'patients', label: 'All Patients', icon: icons.allPatients, color: '#2563eb', iconBg: 'bg-blue-600', format: formatNumber },
+  { key: 'appointments', label: 'Appointments', icon: icons.appointments, color: '#ea580c', iconBg: 'bg-orange-600', format: formatNumber },
+  { key: 'doctors', label: 'Total Doctors', icon: icons.totalDoctors, color: '#7e22ce', iconBg: 'bg-purple-700', format: formatNumber },
+  { key: 'transactions', label: 'Transactions', icon: icons.transactions, color: '#db2777', iconBg: 'bg-pink-600', format: formatMoney },
 ];
 
 export function KpiCards({ range }: { range: DateRange }) {
@@ -43,7 +43,6 @@ export function KpiCards({ range }: { range: DateRange }) {
 }
 
 function KpiCard({ def, metric }: { def: KpiDef; metric: Metric }) {
-  const Icon = def.icon;
   const data = metric.trend.map((v, i) => ({ i, v }));
   const gradientId = `kpi-${def.key}`;
   return (
@@ -51,7 +50,7 @@ function KpiCard({ def, metric }: { def: KpiDef; metric: Metric }) {
       <div className="flex items-start justify-between px-4">
         <div className="flex items-center gap-3">
           <span className={`flex h-10 w-10 items-center justify-center rounded-full text-white ${def.iconBg}`}>
-            <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
+            <img src={def.icon} alt="" width={20} height={20} />
           </span>
           <div>
             <p className="text-[12px] font-medium text-muted">{def.label}</p>

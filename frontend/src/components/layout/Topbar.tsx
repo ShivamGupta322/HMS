@@ -1,7 +1,13 @@
-import { Bell, Command, Languages, LogOut, Maximize, Search, Sun } from 'lucide-react';
+import { Languages, LogOut, Search } from 'lucide-react';
 import { useState } from 'react';
+import { icons } from '../../assets/icons';
 import { useAuth } from '../../lib/auth';
 import { Avatar } from '../ui/Avatar';
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.();
+}
 
 export function Topbar() {
   const { user, logout } = useAuth();
@@ -12,26 +18,21 @@ export function Topbar() {
       <label className="flex w-full max-w-[300px] items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
         <Search className="h-4 w-4 text-muted" />
         <input placeholder="Search Keyword" className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400" />
-        <span className="flex h-5 w-5 items-center justify-center rounded bg-brand text-white">
-          <Command className="h-3 w-3" />
-        </span>
+        <img src={icons.searchShortcut} alt="" width={22} height={22} className="shrink-0" />
       </label>
 
-      <div className="flex items-center gap-4 text-slate-600">
-        <IconButton label="Full screen" onClick={() => document.documentElement.requestFullscreen?.()}>
-          <Maximize className="h-4 w-4" />
+      <div className="flex items-center gap-3 text-slate-600">
+        <IconButton label="Full screen" onClick={toggleFullscreen}>
+          <img src={icons.fullscreen} alt="" width={16} height={16} />
         </IconButton>
         <IconButton label="Language">
           <Languages className="h-4 w-4" />
         </IconButton>
-        <IconButton label="Notifications">
-          <span className="relative">
-            <Bell className="h-4 w-4" />
-            <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-rose-500" />
-          </span>
-        </IconButton>
+        <button type="button" aria-label="Notifications" title="Notifications" className="rounded-lg">
+          <img src={icons.notification} alt="" width={32} height={32} />
+        </button>
         <IconButton label="Theme">
-          <Sun className="h-4 w-4" />
+          <img src={icons.theme} alt="" width={16} height={16} />
         </IconButton>
 
         <div className="relative">
@@ -69,7 +70,13 @@ export function Topbar() {
 
 function IconButton({ children, label, onClick }: { children: React.ReactNode; label: string; onClick?: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="rounded-md p-1 hover:bg-slate-100">
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-100"
+    >
       {children}
     </button>
   );
