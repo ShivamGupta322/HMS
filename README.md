@@ -103,18 +103,22 @@ Then open ports **5173** and **4000** in the server's firewall / security group.
 
 ### Option B: free managed hosting (no server)
 
-1. **Database:** create a free Postgres on [Neon](https://neon.tech) or [Supabase](https://supabase.com) and copy its connection string.
-2. **API:** on [Render](https://render.com), create a *Web Service* from this repo with **Root Directory** `backend` and **Runtime** Docker. Set these environment variables:
-   - `DATABASE_URL`: the connection string from step 1
-   - `JWT_SECRET`: a long random string
-   - `CORS_ORIGIN`: the frontend URL from step 3
-   - `SEED_ON_START`: `true`
+Neon (database) + Render (API) + Vercel (frontend), all on free plans. Sign in to each with GitHub.
 
-   Set the health check path to `/health`. Render provides `PORT` itself.
-3. **Frontend:** on [Vercel](https://vercel.com) or [Netlify](https://netlify.com), import the repo with **Root Directory** `frontend`, build command `npm run build` and output `dist`. Set `VITE_API_URL=https://<your-api>.onrender.com/api/v1`.
-4. Put the frontend URL into the API's `CORS_ORIGIN` and redeploy the API.
+1. **Database (Neon):** create a project at [neon.tech](https://neon.tech). On the dashboard, click **Connect**, turn **Connection pooling off** (Prisma migrations need a direct connection), and copy the `postgresql://…?sslmode=require` string.
+2. **API (Render):** in [Render](https://dashboard.render.com), choose **New → Blueprint** and pick this repo. Render reads [`render.yaml`](render.yaml) and asks for two values:
+   - `DATABASE_URL`: the Neon string from step 1
+   - `CORS_ORIGIN`: the frontend URL you'll get in step 3. If you don't know it yet, enter `https://hms-dashboard.vercel.app` and fix it in step 4.
 
-Render's free tier sleeps after about 15 minutes idle, so the first request after that takes 30–60 seconds.
+   `JWT_SECRET` is generated for you. The first deploy builds `backend/Dockerfile`, runs the migrations, seeds the demo data and starts the API. Check `https://<your-api>.onrender.com/health` returns `{"status":"ok"}`, and Swagger is at `/api/docs`.
+3. **Frontend (Vercel):** in [Vercel](https://vercel.com/new), import this repo and set **Root Directory** to `frontend` (Vercel detects Vite). Add the environment variable `VITE_API_URL=https://<your-api>.onrender.com/api/v1`, then deploy.
+4. **Connect them:** in Render, open the service → **Environment** and set `CORS_ORIGIN` to your exact Vercel URL (for example `https://hms-dashboard.vercel.app`, no trailing slash). Saving redeploys the API. To allow more than one origin, separate them with commas.
+
+Notes:
+
+- `VITE_API_URL` is built into the bundle, so after changing it, redeploy on Vercel.
+- Render's free tier sleeps after about 15 minutes idle, so the first request after that takes 30–60 seconds. Because `SEED_ON_START=true`, each wake-up also resets the demo data, which keeps its dates current. Set it to `false` to keep data between restarts.
+- Both Render and Vercel redeploy automatically when you push to `main`.
 
 ---
 

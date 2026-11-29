@@ -1,0 +1,25 @@
+# Render Blueprint for the API (Dashboard > New > Blueprint > pick this repo).
+# Builds backend/Dockerfile, which runs migrations (and the demo seed) before starting.
+services:
+  - type: web
+    name: hms-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # Neon connection string (turn "Connection pooling" off when copying it).
+      - key: DATABASE_URL
+        sync: false
+      # The Vercel URL people open the dashboard at, e.g. https://hms-dashboard.vercel.app
+      - key: CORS_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: SUMMARY_CACHE_TTL_SECONDS
+        value: "60"
+      # true = reset demo data on every start, so the "last 7 days" view always has data.
+      - key: SEED_ON_START
+        value: "true"
