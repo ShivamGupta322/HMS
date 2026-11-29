@@ -59,7 +59,7 @@ export function LatestAppointments({ range }: { range: DateRange }) {
                   <Th>Doctor Name</Th>
                   <Th>Status</Th>
                   <Th>Date &amp; Time</Th>
-                  <Th className="rounded-r-lg">
+                  <Th className="relative rounded-r-lg">
                     <span className="sr-only">Actions</span>
                   </Th>
                 </tr>
