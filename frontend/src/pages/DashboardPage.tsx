@@ -13,19 +13,29 @@ import { useAuth } from '../lib/auth';
 import { lastNDays } from '../lib/dates';
 import type { DateRange } from '../lib/types';
 
+const SIDEBAR_KEY = 'hms.sidebarCollapsed';
+
 export function DashboardPage() {
   const { user } = useAuth();
   // One date range for the whole page; every widget takes it as a prop and
   // has it in its query key, so changing it refreshes them all.
   const [range, setRange] = useState<DateRange>(() => lastNDays(7));
   const fetching = useIsFetching();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === '1');
+
+  const toggleSidebar = () =>
+    setSidebarCollapsed((c) => {
+      localStorage.setItem(SIDEBAR_KEY, c ? '0' : '1');
+      return !c;
+    });
 
   return (
-    <div className="flex h-full">
-      <Sidebar />
+    // Fixed to the viewport: only <main> scrolls, and it stops at the last card.
+    <div className="flex h-full overflow-hidden">
+      <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <main className="scroll-thin flex-1 overflow-y-auto px-6 py-5">
+        <main className="scroll-thin relative flex-1 overflow-y-auto px-6 py-5">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-[22px] font-bold text-ink">Welcome, {user?.name ?? 'Admin'}</h1>
