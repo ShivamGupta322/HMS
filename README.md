@@ -58,10 +58,10 @@ Log in as each one to see that the numbers are different.
 ### Everything in Docker (optional)
 
 ```bash
-docker compose --profile full up --build
+docker compose --profile full up -d --build
 ```
 
-This runs Postgres, the API (it migrates and re-seeds on start) and the frontend on http://localhost:5173.
+This runs Postgres, the API (on http://localhost:4000; it applies migrations and seeds demo data on start) and the frontend on http://localhost:5173. Settings come from an optional root `.env` (see `.env.example`).
 
 ### Tests
 
@@ -69,6 +69,52 @@ This runs Postgres, the API (it migrates and re-seeds on start) and the frontend
 cd backend
 npm test
 ```
+
+---
+
+## Deployment
+
+### Option A: one server with Docker Compose
+
+Any Linux server with Docker works (DigitalOcean, AWS Lightsail/EC2, Hetzner, …). 1 GB RAM is enough.
+
+```bash
+curl -fsSL https://get.docker.com | sh                 # install Docker
+git clone https://github.com/ShivamGupta322/HMS.git && cd HMS
+cp .env.example .env                                     # then edit .env (below)
+docker compose --profile full up -d --build
+```
+
+In `.env`, set:
+
+| Variable | Value |
+|---|---|
+| `POSTGRES_PASSWORD` | a strong password |
+| `JWT_SECRET` | a long random string, e.g. `openssl rand -hex 32` |
+| `FRONTEND_URL` | `http://<server-ip>:5173` |
+| `PUBLIC_API_URL` | `http://<server-ip>:4000/api/v1` |
+
+Then open ports **5173** and **4000** in the server's firewall / security group. To update later, run `git pull && docker compose --profile full up -d --build`.
+
+- `PUBLIC_API_URL` is built into the frontend bundle, so rebuild (`--build`) after changing it.
+- Postgres is bound to `127.0.0.1` only, so it isn't reachable from the internet.
+- `SEED_ON_START=true` resets the demo data on every API restart, which keeps the dates fresh for a demo. Set it to `false` to keep data between restarts.
+- For a domain with HTTPS, put a reverse proxy such as Caddy in front of ports 5173 and 4000, and use the `https://` URLs in `.env`.
+
+### Option B: free managed hosting (no server)
+
+1. **Database:** create a free Postgres on [Neon](https://neon.tech) or [Supabase](https://supabase.com) and copy its connection string.
+2. **API:** on [Render](https://render.com), create a *Web Service* from this repo with **Root Directory** `backend` and **Runtime** Docker. Set these environment variables:
+   - `DATABASE_URL`: the connection string from step 1
+   - `JWT_SECRET`: a long random string
+   - `CORS_ORIGIN`: the frontend URL from step 3
+   - `SEED_ON_START`: `true`
+
+   Set the health check path to `/health`. Render provides `PORT` itself.
+3. **Frontend:** on [Vercel](https://vercel.com) or [Netlify](https://netlify.com), import the repo with **Root Directory** `frontend`, build command `npm run build` and output `dist`. Set `VITE_API_URL=https://<your-api>.onrender.com/api/v1`.
+4. Put the frontend URL into the API's `CORS_ORIGIN` and redeploy the API.
+
+Render's free tier sleeps after about 15 minutes idle, so the first request after that takes 30–60 seconds.
 
 ---
 
