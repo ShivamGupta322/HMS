@@ -72,56 +72,6 @@ npm test
 
 ---
 
-## Deployment
-
-### Option A: one server with Docker Compose
-
-Any Linux server with Docker works (DigitalOcean, AWS Lightsail/EC2, Hetzner, …). 1 GB RAM is enough.
-
-```bash
-curl -fsSL https://get.docker.com | sh                 # install Docker
-git clone https://github.com/ShivamGupta322/HMS.git && cd HMS
-cp .env.example .env                                     # then edit .env (below)
-docker compose --profile full up -d --build
-```
-
-In `.env`, set:
-
-| Variable | Value |
-|---|---|
-| `POSTGRES_PASSWORD` | a strong password |
-| `JWT_SECRET` | a long random string, e.g. `openssl rand -hex 32` |
-| `FRONTEND_URL` | `http://<server-ip>:5173` |
-| `PUBLIC_API_URL` | `http://<server-ip>:4000/api/v1` |
-
-Then open ports **5173** and **4000** in the server's firewall / security group. To update later, run `git pull && docker compose --profile full up -d --build`.
-
-- `PUBLIC_API_URL` is built into the frontend bundle, so rebuild (`--build`) after changing it.
-- Postgres is bound to `127.0.0.1` only, so it isn't reachable from the internet.
-- `SEED_ON_START=true` resets the demo data on every API restart, which keeps the dates fresh for a demo. Set it to `false` to keep data between restarts.
-- For a domain with HTTPS, put a reverse proxy such as Caddy in front of ports 5173 and 4000, and use the `https://` URLs in `.env`.
-
-### Option B: free managed hosting (no server)
-
-Neon (database) + Render (API) + Vercel (frontend), all on free plans. Sign in to each with GitHub.
-
-1. **Database (Neon):** create a project at [neon.tech](https://neon.tech). On the dashboard, click **Connect**, turn **Connection pooling off** (Prisma migrations need a direct connection), and copy the `postgresql://…?sslmode=require` string.
-2. **API (Render):** in [Render](https://dashboard.render.com), choose **New → Blueprint** and pick this repo. Render reads [`render.yaml`](render.yaml) and asks for two values:
-   - `DATABASE_URL`: the Neon string from step 1
-   - `CORS_ORIGIN`: the frontend URL you'll get in step 3. If you don't know it yet, enter `https://hms-dashboard.vercel.app` and fix it in step 4.
-
-   `JWT_SECRET` is generated for you. The first deploy builds `backend/Dockerfile`, runs the migrations, seeds the demo data and starts the API. Check `https://<your-api>.onrender.com/health` returns `{"status":"ok"}`, and Swagger is at `/api/docs`.
-3. **Frontend (Vercel):** in [Vercel](https://vercel.com/new), import this repo and set **Root Directory** to `frontend` (Vercel detects Vite). Add the environment variable `VITE_API_URL=https://<your-api>.onrender.com/api/v1`, then deploy.
-4. **Connect them:** in Render, open the service → **Environment** and set `CORS_ORIGIN` to your exact Vercel URL (for example `https://hms-dashboard.vercel.app`, no trailing slash). Saving redeploys the API. To allow more than one origin, separate them with commas.
-
-Notes:
-
-- `VITE_API_URL` is built into the bundle, so after changing it, redeploy on Vercel.
-- Render's free tier sleeps after about 15 minutes idle, so the first request after that takes 30–60 seconds. Because `SEED_ON_START=true`, each wake-up also resets the demo data, which keeps its dates current. Set it to `false` to keep data between restarts.
-- Both Render and Vercel redeploy automatically when you push to `main`.
-
----
-
 ## What's in the seed
 
 `backend/prisma/seed.ts` is deterministic (fixed faker seeds) and creates, **per hospital**:
@@ -240,3 +190,7 @@ An admin can only ever see their own hospital's data. This is enforced in layers
 - Refresh tokens / httpOnly cookies instead of a token in `localStorage`. Rate-limiting on login.
 - e2e tests against a real database (Testcontainers), and frontend component tests.
 - The design's buttons that lead to other screens ("View All", approve request, download report) are visual only for now.
+
+## Live demo
+
+The project is live at **https://hms-nu-three.vercel.app/**, and Swagger is at **https://hms-api-lcm3.onrender.com/api/docs**.
